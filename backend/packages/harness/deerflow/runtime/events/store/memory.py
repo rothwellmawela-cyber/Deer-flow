@@ -6,9 +6,12 @@ since all mutations happen within the same event loop).
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime
 
 from deerflow.runtime.events.store.base import RunEventStore
+
+logger = logging.getLogger(__name__)
 
 
 class MemoryRunEventStore(RunEventStore):
@@ -76,6 +79,12 @@ class MemoryRunEventStore(RunEventStore):
         return results
 
     async def list_messages(self, thread_id, *, limit=50, before_seq=None, after_seq=None, user_id=None):
+        if user_id is not None:
+            logger.warning(
+                "user_id=%r passed to MemoryRunEventStore.list_messages; "
+                "this backend relies on thread-scoped isolation and does not enforce per-user filtering.",
+                user_id,
+            )
         all_events = self._events.get(thread_id, [])
         messages = [e for e in all_events if e["category"] == "message"]
 

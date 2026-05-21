@@ -64,10 +64,13 @@ class RunEventStore(abc.ABC):
         - after_seq: return the first ``limit`` records with seq > after_seq (ascending)
         - neither: return the latest ``limit`` records (ascending)
 
-        ``user_id`` is an optional ownership filter.  Implementations that
-        support per-user isolation (e.g. the DB backend) SHOULD filter by it.
-        Lightweight backends (memory, JSONL) accept the parameter for interface
-        consistency but rely on thread-scoped isolation instead.
+        ``user_id`` is an optional ownership filter.
+        - ``None`` (default): the DB backend derives the user from request context
+          and applies ownership filtering automatically; lightweight backends
+          (memory, JSONL) perform no filtering and rely on thread-scoped isolation.
+        - Non-``None``: the DB backend filters results to the given user; lightweight
+          backends log a warning and still return all messages for the thread (they
+          do not support per-row user filtering).
         """
 
     @abc.abstractmethod
