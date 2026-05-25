@@ -55,6 +55,7 @@ class RunEventStore(abc.ABC):
         limit: int = 50,
         before_seq: int | None = None,
         after_seq: int | None = None,
+        user_id: str | None = None,
     ) -> list[dict]:
         """Return displayable messages (category=message) for a thread, ordered by seq ascending.
 
@@ -62,6 +63,14 @@ class RunEventStore(abc.ABC):
         - before_seq: return the last ``limit`` records with seq < before_seq (ascending)
         - after_seq: return the first ``limit`` records with seq > after_seq (ascending)
         - neither: return the latest ``limit`` records (ascending)
+
+        ``user_id`` is an optional ownership filter.
+        - ``None`` (default): the DB backend derives the user from request context
+          and applies ownership filtering automatically; lightweight backends
+          (memory, JSONL) perform no filtering and rely on thread-scoped isolation.
+        - Non-``None``: the DB backend filters results to the given user; lightweight
+          backends log a warning and still return all messages for the thread (they
+          do not support per-row user filtering).
         """
 
     @abc.abstractmethod

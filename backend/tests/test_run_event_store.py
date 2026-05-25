@@ -602,3 +602,56 @@ class TestJsonlRunEventStore:
         assert c == 1
         assert not (tmp_path / "jsonl" / "threads" / "t1" / "runs" / "r2.jsonl").exists()
         assert await s.count_messages("t1") == 1
+
+
+# ---------------------------------------------------------------------------
+# Contract: list_messages user_id parameter — all backends
+# ---------------------------------------------------------------------------
+
+
+class TestListMessagesUserIdContract:
+    """Verify that all backends accept user_id and behave consistently."""
+
+    @pytest.mark.anyio
+    async def test_memory_accepts_user_id_none(self):
+        from deerflow.runtime.events.store.memory import MemoryRunEventStore
+
+        s = MemoryRunEventStore()
+        await s.put(thread_id="t1", run_id="r1", event_type="human_message", category="message", content="hi")
+        msgs = await s.list_messages("t1", user_id=None)
+        assert len(msgs) == 1
+
+    @pytest.mark.anyio
+    async def test_memory_accepts_user_id_non_none_and_warns(self, caplog):
+        import logging
+
+        from deerflow.runtime.events.store.memory import MemoryRunEventStore
+
+        s = MemoryRunEventStore()
+        await s.put(thread_id="t1", run_id="r1", event_type="human_message", category="message", content="hi")
+        with caplog.at_level(logging.WARNING):
+            msgs = await s.list_messages("t1", user_id="u1")
+        assert len(msgs) == 1  # still returns messages (thread-scoped)
+        assert any("does not enforce per-user filtering" in r.message for r in caplog.records)
+
+    @pytest.mark.anyio
+    async def test_jsonl_accepts_user_id_none(self, tmp_path):
+        from deerflow.runtime.events.store.jsonl import JsonlRunEventStore
+
+        s = JsonlRunEventStore(base_dir=tmp_path)
+        await s.put(thread_id="t1", run_id="r1", event_type="human_message", category="message", content="hi")
+        msgs = await s.list_messages("t1", user_id=None)
+        assert len(msgs) == 1
+
+    @pytest.mark.anyio
+    async def test_jsonl_accepts_user_id_non_none_and_warns(self, tmp_path, caplog):
+        import logging
+
+        from deerflow.runtime.events.store.jsonl import JsonlRunEventStore
+
+        s = JsonlRunEventStore(base_dir=tmp_path)
+        await s.put(thread_id="t1", run_id="r1", event_type="human_message", category="message", content="hi")
+        with caplog.at_level(logging.WARNING):
+            msgs = await s.list_messages("t1", user_id="u1")
+        assert len(msgs) == 1  # still returns messages (thread-scoped)
+        assert any("does not enforce per-user filtering" in r.message for r in caplog.records)
