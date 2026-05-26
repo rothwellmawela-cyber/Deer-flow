@@ -19,6 +19,8 @@ from deerflow.agents.middlewares.tool_call_metadata import clone_ai_message_with
 
 logger = logging.getLogger(__name__)
 
+SUMMARY_MESSAGE_KWARG = "deerflow_conversation_summary"
+
 
 @dataclass(frozen=True)
 class SummarizationEvent:
@@ -180,7 +182,16 @@ class DeerFlowSummarizationMiddleware(SummarizationMiddleware):
         """Override the base implementation to let the human message with the special name 'summary'.
         And this message will be ignored to display in the frontend, but still can be used as context for the model.
         """
-        return [HumanMessage(content=f"Here is a summary of the conversation to date:\n\n{summary}", name="summary")]
+        return [
+            HumanMessage(
+                content=f"Here is a summary of the conversation to date:\n\n{summary}",
+                name="summary",
+                additional_kwargs={
+                    "hide_from_ui": True,
+                    SUMMARY_MESSAGE_KWARG: True,
+                },
+            )
+        ]
 
     def _preserve_dynamic_context_reminders(
         self,
