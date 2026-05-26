@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import type { PromptInputMessage } from "@/components/ai-elements/prompt-input";
+import { env } from "@/env";
 
 import { getAPIClient } from "../api";
 import { fetch } from "../api/fetcher";
@@ -921,7 +922,13 @@ export function useDeleteThread() {
   const apiClient = getAPIClient();
   return useMutation({
     mutationFn: async ({ threadId }: { threadId: string }) => {
-      await apiClient.threads.delete(threadId);
+      if (env.NEXT_PUBLIC_STATIC_WEBSITE_ONLY !== "true") {
+        try {
+          await apiClient.threads.delete(threadId);
+        } catch (error) {
+          console.warn("Failed to delete LangGraph thread state", error);
+        }
+      }
 
       const response = await fetch(
         `${getBackendBaseURL()}/api/threads/${encodeURIComponent(threadId)}`,

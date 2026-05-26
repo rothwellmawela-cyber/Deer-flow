@@ -208,6 +208,33 @@ class TestFeedbackRepository:
         await _cleanup()
 
     @pytest.mark.anyio
+    async def test_delete_by_thread(self, tmp_path):
+        repo = await _make_feedback_repo(tmp_path)
+        await repo.create(thread_id="t1", run_id="r1", rating=1, user_id="u1")
+        await repo.create(thread_id="t1", run_id="r2", rating=-1, user_id="u1")
+        await repo.create(thread_id="t2", run_id="r3", rating=1, user_id="u1")
+
+        deleted = await repo.delete_by_thread("t1", user_id="u1")
+
+        assert deleted == 2
+        assert await repo.list_by_thread("t1", user_id="u1") == []
+        assert len(await repo.list_by_thread("t2", user_id="u1")) == 1
+        await _cleanup()
+
+    @pytest.mark.anyio
+    async def test_delete_by_thread_owner_filter(self, tmp_path):
+        repo = await _make_feedback_repo(tmp_path)
+        await repo.create(thread_id="t1", run_id="r1", rating=1, user_id="u1")
+        await repo.create(thread_id="t1", run_id="r2", rating=-1, user_id="u2")
+
+        deleted = await repo.delete_by_thread("t1", user_id="u1")
+
+        assert deleted == 1
+        assert await repo.list_by_thread("t1", user_id="u1") == []
+        assert len(await repo.list_by_thread("t1", user_id="u2")) == 1
+        await _cleanup()
+
+    @pytest.mark.anyio
     async def test_list_by_thread_grouped(self, tmp_path):
         repo = await _make_feedback_repo(tmp_path)
         await repo.upsert(run_id="r1", thread_id="t1", rating=1, user_id="u1")
@@ -269,8 +296,18 @@ class TestFollowUpAssociation:
         from deerflow.runtime.runs.store.memory import MemoryRunStore
 
         store = MemoryRunStore()
-        await store.put("r1", thread_id="t1", status="success")
-        await store.put("r2", thread_id="t1", status="error")
+        await store.put(
+            "r1",
+            thread_id="t1",
+            status="success",
+            created_at="2026-01-01T00:00:00+00:00",
+        )
+        await store.put(
+            "r2",
+            thread_id="t1",
+            status="error",
+            created_at="2026-01-01T00:00:01+00:00",
+        )
 
         # Auto-detect: list_by_thread returns newest first
         recent = await store.list_by_thread("t1", limit=1)
@@ -281,7 +318,12 @@ class TestFollowUpAssociation:
         assert follow_up is None
 
         # Now add a successful run
-        await store.put("r3", thread_id="t1", status="success")
+        await store.put(
+            "r3",
+            thread_id="t1",
+            status="success",
+            created_at="2026-01-01T00:00:02+00:00",
+        )
         recent = await store.list_by_thread("t1", limit=1)
         follow_up = None
         if recent and recent[0].get("status") == "success":
