@@ -6,13 +6,13 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type RouteContext = {
-  params: { threadId: string };
+  params: Promise<{ threadId: string }>;
 };
 
 async function proxyRunStream(request: NextRequest, context: RouteContext) {
   // Keep run streams out of Next rewrites because the dev proxy can buffer SSE
   // events on Windows. Returning the upstream body directly preserves streaming.
-  const { threadId } = context.params;
+  const { threadId } = await context.params;
   return proxyLangGraphStream(request, ["threads", threadId, "runs", "stream"]);
 }
 
