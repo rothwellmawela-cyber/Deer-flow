@@ -18,13 +18,13 @@ async function loadJoinStreamRoute() {
 
 function makeRunContext(threadId: string) {
   return {
-    params: Promise.resolve({ threadId }),
+    params: { threadId },
   };
 }
 
 function makeJoinContext(threadId: string, runId: string) {
   return {
-    params: Promise.resolve({ threadId, runId }),
+    params: { threadId, runId },
   };
 }
 

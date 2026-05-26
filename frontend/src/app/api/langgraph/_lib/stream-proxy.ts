@@ -1,6 +1,6 @@
 import { type NextRequest } from "next/server";
 
-import { resolveInternalGatewayUrl } from "@/core/auth/gateway-url";
+import { resolveInternalGatewayUrl } from "@/core/auth/gateway-url.js";
 
 const HOP_BY_HOP_HEADERS = [
   "connection",

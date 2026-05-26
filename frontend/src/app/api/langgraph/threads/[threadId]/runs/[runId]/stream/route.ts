@@ -6,12 +6,12 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type RouteContext = {
-  params: Promise<{ threadId: string; runId: string }>;
+  params: { threadId: string; runId: string };
 };
 
 async function proxyRunJoinStream(request: NextRequest, context: RouteContext) {
   // Keep resumable/join streams on the same direct proxy path as new run streams.
-  const { threadId, runId } = await context.params;
+  const { threadId, runId } = context.params;
   return proxyLangGraphStream(request, [
     "threads",
     threadId,
